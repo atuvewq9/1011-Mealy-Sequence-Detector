@@ -1,0 +1,65 @@
+
+`timescale 1ns/1ps
+
+module tb_sequence_detector;
+
+    reg clk;
+    reg rst;
+    reg din;
+    wire detected;
+
+    sequence_detector_1011 uut (
+        .clk(clk),
+        .rst(rst),
+        .din(din),
+        .detected(detected)
+    );
+
+    
+    initial begin
+        clk = 0;
+        forever #5 clk = ~clk;
+    end
+
+     
+    task send_bit;
+        input bit_value;
+        begin
+            @(negedge clk);
+            din = bit_value;
+            #1;
+            $display("Time=%0t | Input=%b | Detected=%b",
+                     $time, din, detected);
+            @(posedge clk);
+            #1;
+        end
+    endtask
+
+    initial begin
+        $dumpfile("dump.vcd");
+        $dumpvars(0, tb_sequence_detector);
+
+        rst = 1;
+        din = 0;
+
+        // Reset
+        repeat(2) @(posedge clk);
+        @(negedge clk);
+        rst = 0;
+
+        $display("\n--- Testing sequence 1011 ---");
+
+        
+        send_bit(1);
+        send_bit(0);
+        send_bit(1);
+        send_bit(1);
+        send_bit(0);
+        send_bit(1);
+        send_bit(1);
+
+        #10;
+        $finish;
+    end
+
+endmodule
